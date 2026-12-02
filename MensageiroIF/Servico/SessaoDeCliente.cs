@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
 using MensageiroIF.Contratos;
@@ -19,6 +20,10 @@ namespace MensageiroIF.Servico
 
         private List<string> pendentes =
             new List<string>();
+
+        private FileStream bloqueioSessao;
+
+        private bool entrando;
 
         public string Apelido { get; private set; }
 
@@ -41,10 +46,58 @@ namespace MensageiroIF.Servico
                     StringComparison.OrdinalIgnoreCase);
         }
 
+        private bool BloquearSessao()
+        {
+            if (!(canal is CanalArquivo))
+                return true;
+
+            string pasta = @"C:\MensageiroIF";
+
+            Directory.CreateDirectory(pasta);
+
+            string caminho = Path.Combine(
+                pasta,
+                "sessao_" + Apelido + ".lock");
+
+            try
+            {
+                bloqueioSessao = new FileStream(
+                    caminho,
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None);
+
+                return true;
+            }
+            catch (IOException ex)
+            {
+                int codigo = ex.HResult & 0xFFFF;
+
+                if (codigo == 32 || codigo == 33)
+                {
+                    UltimoErro = "ERRO|APELIDO_EM_USO";
+
+                    return false;
+                }
+
+                throw;
+            }
+        }
+
+        private void LiberarSessao()
+        {
+            if (bloqueioSessao != null)
+            {
+                bloqueioSessao.Dispose();
+
+                bloqueioSessao = null;
+            }
+        }
+
         public bool Entrar(
             string apelido, Action atualizarInterface)
         {
-            if (Conectado)
+            if (Conectado || entrando)
                 return false;
 
             UltimoErro = string.Empty;
@@ -52,11 +105,37 @@ namespace MensageiroIF.Servico
             if (!ApelidoValido(apelido))
             {
                 UltimoErro = "Apelido invalido.";
+
                 return false;
             }
 
             Apelido = apelido.ToLowerInvariant();
 
+            entrando = true;
+
+            try
+            {
+                if (!BloquearSessao())
+                    return false;
+
+                return EntrarInterno(atualizarInterface);
+            }
+            finally
+            {
+                entrando = false;
+
+                if (!Conectado)
+                {
+                    LiberarSessao();
+
+                    pendentes.Clear();
+                }
+            }
+        }
+
+        private bool EntrarInterno(
+            Action atualizarInterface)
+        {
             pendentes.Clear();
 
             // Limpa respostas de sessoes anteriores.
@@ -84,6 +163,7 @@ namespace MensageiroIF.Servico
                              linha.StartsWith("ERRO|"))
                     {
                         UltimoErro = linha;
+
                         return false;
                     }
                     else
@@ -125,45 +205,141 @@ namespace MensageiroIF.Servico
                 analisador.MontarListar(Apelido));
         }
 
+        private void ValidarMensagem(
+            string destinatario, string texto)
+        {
+            if (!ApelidoValido(destinatario))
+            {
+                throw new ArgumentException(
+                    "Destinatario invalido.");
+            }
+
+            if (string.IsNullOrWhiteSpace(texto))
+            {
+                throw new ArgumentException(
+                    "Mensagem vazia.");
+            }
+
+            if (texto.Length > 250)
+            {
+                throw new ArgumentException(
+                    "Limite de 250 caracteres.");
+            }
+
+            if (texto.Contains("\r") ||
+                texto.Contains("\n"))
+            {
+                throw new ArgumentException(
+                    "A mensagem deve ter uma unica linha.");
+            }
+        }
+
+        private void ValidarNomeArquivo(
+            string nomeArquivo)
+        {
+            if (string.IsNullOrWhiteSpace(nomeArquivo))
+            {
+                throw new ArgumentException(
+                    "Nome do arquivo invalido.");
+            }
+
+            if (nomeArquivo.IndexOfAny(
+                Path.GetInvalidFileNameChars()) >= 0)
+            {
+                throw new ArgumentException(
+                    "Nome do arquivo invalido.");
+            }
+        }
+
         public MensagemTexto CriarMensagem(
             string destinatario, string texto)
         {
             VerificarConexao();
 
-            if (!ApelidoValido(destinatario))
-                throw new ArgumentException(
-                    "Destinatario invalido.");
-
-            if (string.IsNullOrWhiteSpace(texto))
-                throw new ArgumentException(
-                    "Mensagem vazia.");
-
-            if (texto.Length > 250)
-                throw new ArgumentException(
-                    "Limite de 250 caracteres.");
-
-            if (texto.Contains("\r") ||
-                texto.Contains("\n"))
-                throw new ArgumentException(
-                    "A mensagem deve ter uma unica linha.");
+            ValidarMensagem(destinatario, texto);
 
             return new MensagemTexto
             {
                 Remetente = Apelido,
+
                 Destinatario =
                     destinatario.ToLowerInvariant(),
+
                 Corpo = texto,
+
                 Data = DateTime.Now
             };
         }
 
-        public void EnviarMensagem(MensagemTexto mensagem)
+        public void EnviarMensagem(
+            MensagemTexto mensagem)
         {
             VerificarConexao();
+
+            if (mensagem == null ||
+                mensagem.Remetente != Apelido)
+            {
+                throw new ArgumentException(
+                    "Mensagem invalida.");
+            }
+
+            ValidarMensagem(
+                mensagem.Destinatario,
+                mensagem.Corpo);
 
             canal.Enviar(
                 "servidor",
                 analisador.MontarEnvio(mensagem));
+        }
+
+        public MensagemArquivo CriarMensagemArquivo(
+            string destinatario,
+            string texto,
+            string nomeArquivo)
+        {
+            VerificarConexao();
+
+            ValidarMensagem(destinatario, texto);
+
+            ValidarNomeArquivo(nomeArquivo);
+
+            return new MensagemArquivo
+            {
+                Remetente = Apelido,
+
+                Destinatario =
+                    destinatario.ToLowerInvariant(),
+
+                Corpo = texto,
+
+                NomeArquivo = nomeArquivo,
+
+                Data = DateTime.Now
+            };
+        }
+
+        public void EnviarArquivo(
+            MensagemArquivo mensagem)
+        {
+            VerificarConexao();
+
+            if (mensagem == null ||
+                mensagem.Remetente != Apelido)
+            {
+                throw new ArgumentException(
+                    "Mensagem de arquivo invalida.");
+            }
+
+            ValidarMensagem(
+                mensagem.Destinatario,
+                mensagem.Corpo);
+
+            ValidarNomeArquivo(
+                mensagem.NomeArquivo);
+
+            canal.Enviar(
+                "servidor",
+                analisador.MontarArquivo(mensagem));
         }
 
         public void SolicitarHistorico(string contato)
@@ -171,8 +347,10 @@ namespace MensageiroIF.Servico
             VerificarConexao();
 
             if (!ApelidoValido(contato))
+            {
                 throw new ArgumentException(
                     "Contato invalido.");
+            }
 
             canal.Enviar(
                 "servidor",
@@ -202,12 +380,20 @@ namespace MensageiroIF.Servico
             if (!Conectado)
                 return;
 
-            canal.Enviar(
-                "servidor",
-                analisador.MontarSair(Apelido));
+            try
+            {
+                canal.Enviar(
+                    "servidor",
+                    analisador.MontarSair(Apelido));
+            }
+            finally
+            {
+                Conectado = false;
 
-            Conectado = false;
-            pendentes.Clear();
+                pendentes.Clear();
+
+                LiberarSessao();
+            }
         }
     }
 }
