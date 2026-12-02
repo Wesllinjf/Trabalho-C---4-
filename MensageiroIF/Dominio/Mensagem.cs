@@ -1,0 +1,33 @@
+﻿using System;
+
+namespace MensageiroIF.Dominio
+{
+    public abstract class Mensagem
+    {
+        public string Remetente { get; set; }
+
+        public DateTime Data { get; set; }
+
+        public string Corpo { get; set; }
+
+
+        public override int GetHashCode()
+        {
+            return Remetente.GetHashCode();
+        }
+
+        public bool Equals(Mensagem outra)
+        {
+            return Remetente == outra.Remetente;
+        }
+
+        public abstract void Exibir();
+
+        public override string ToString()
+        {
+            return $"{Remetente} ({Data:HH:mm}): {Corpo}";
+        }
+
+
+    }
+}

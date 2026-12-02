@@ -1,0 +1,23 @@
+using System;
+
+namespace MensageiroIF.Dominio
+{
+    public class MensagemTexto : Mensagem
+    {
+        public string Destinatario { get; set; }
+
+        public MensagemTexto() { }
+            
+        public MensagemTexto(string texto, Usuario de)
+        {
+            Corpo = texto;
+            Remetente = de.Apelido;
+            Data = DateTime.Now;
+        }
+
+        public override void Exibir()
+        {
+            Console.WriteLine($"\n[TEXTO] - {Remetente} ({Data:HH:mm}): {Corpo}");
+        }
+    }
+}
