@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Mensagemaula20.Menssagens;
-using MensageiroIF.Cliente.Menssagens;
+using MensageiroIF.Dominio;
+using MensageiroIF.Infraestrutura;
+using MensageiroIF.Excecoes;
 
 namespace MensageiroIF.Cliente.Comunicacao
 {

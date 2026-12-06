@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -7,8 +7,12 @@ using MensageiroIF.Excecoes;
 
 namespace MensageiroIF.Infraestrutura
 {
+    // Responsável pela montagem, interpretação e validação
+    // dos comandos utilizados na comunicação do mensageiro.
     public class AnalisadorDeProtocolo
     {
+        // Constantes que representam os comandos e respostas
+        // reconhecidos pelo protocolo de comunicação.
         public const string HISTORICO_ARQUIVO = "HISTORICO_ARQUIVO";
         public const string LOGIN = "LOGIN";
         public const string LISTAR = "LISTAR";
@@ -21,17 +25,19 @@ namespace MensageiroIF.Infraestrutura
         public const string LISTA = "LISTA";
         public const string ERRO = "ERRO";
 
+        // Expressão regular que verifica a estrutura
+        // das mensagens de texto recebidas.
         private const string PADRAO =
             @"^ENVIAR\|[^|]+\|[^|]+\|\d\d\d\d-\d\d-\d\dT\d\d:\d\d\|.*$";
 
+        // Identifica o comando presente no primeiro campo da linha.
         public string ObterComando(string linha)
         {
             if (string.IsNullOrWhiteSpace(linha))
-            {
                 throw new ProtocoloInvalidoException(
                     "Linha vazia.");
-            }
 
+            // Remove espaços desnecessários das extremidades.
             linha = linha.Trim();
 
             string[] campos = linha.Split('|');
@@ -39,26 +45,29 @@ namespace MensageiroIF.Infraestrutura
             return campos[0];
         }
 
+        // Interpreta uma linha do protocolo e cria
+        // um objeto do tipo MensagemTexto.
         public MensagemTexto Analisar(string linha)
         {
             if (string.IsNullOrWhiteSpace(linha))
-            {
                 throw new ProtocoloInvalidoException(
                     "Linha vazia.");
-            }
 
             linha = linha.Trim();
 
+            // Verifica se a estrutura corresponde
+            // ao formato esperado pelo protocolo.
             if (!Regex.IsMatch(linha, PADRAO))
-            {
                 throw new ProtocoloInvalidoException(linha);
-            }
 
+            // Limita a divisão a cinco campos,
+            // preservando barras verticais no conteúdo da mensagem.
             string[] campos =
                 linha.Split(new[] { '|' }, 5);
 
             DateTime data;
 
+            // Valida a existência da data e seu formato.
             if (!DateTime.TryParseExact(
                 campos[3],
                 "yyyy-MM-ddTHH:mm",
@@ -70,6 +79,7 @@ namespace MensageiroIF.Infraestrutura
                     "Data invalida.");
             }
 
+            // Converte os campos do protocolo em um objeto.
             return new MensagemTexto
             {
                 Remetente = campos[1],
@@ -79,16 +89,19 @@ namespace MensageiroIF.Infraestrutura
             };
         }
 
+        // Monta o comando de solicitação de entrada no servidor.
         public string MontarLogin(string apelido)
         {
             return LOGIN + "|" + apelido;
         }
 
+        // Monta o comando de solicitação da lista de usuários online.
         public string MontarListar(string apelido)
         {
             return LISTAR + "|" + apelido;
         }
 
+        // Converte uma mensagem de texto em uma linha do protocolo.
         public string MontarEnvio(MensagemTexto mensagem)
         {
             return ENVIAR + "|" +
@@ -100,6 +113,7 @@ namespace MensageiroIF.Infraestrutura
                 mensagem.Corpo;
         }
 
+        // Solicita o histórico de conversa entre dois usuários.
         public string MontarHistorico(
             string apelido, string contato)
         {
@@ -107,12 +121,15 @@ namespace MensageiroIF.Infraestrutura
                 apelido + "|" + contato;
         }
 
+        // Monta o comando de desconexão do usuário.
         public string MontarSair(string apelido)
         {
             return SAIR + "|" + apelido;
         }
 
-        public string MontarAviso(MensagemSistema mensagem)
+        // Converte um aviso do sistema em uma linha do protocolo.
+        public string MontarAviso(
+            MensageiroIF.Dominio.MensagemSistema mensagem)
         {
             return SISTEMA + "|" +
                 mensagem.Remetente + "|" +
@@ -123,17 +140,19 @@ namespace MensageiroIF.Infraestrutura
                 mensagem.Corpo;
         }
 
-        public MensagemSistema AnalisarAviso(string linha)
+        // Interpreta e valida um aviso gerado pelo servidor.
+        public MensageiroIF.Dominio.MensagemSistema AnalisarAviso(
+            string linha)
         {
             if (string.IsNullOrWhiteSpace(linha))
-            {
                 throw new ProtocoloInvalidoException(
                     "Aviso vazio.");
-            }
 
             string[] campos =
                 linha.Trim().Split(new[] { '|' }, 5);
 
+            // Verifica a quantidade de campos, o comando
+            // e se o remetente informado é o servidor.
             if (campos.Length != 5 ||
                 campos[0] != SISTEMA ||
                 campos[1] != "servidor")
@@ -144,6 +163,7 @@ namespace MensageiroIF.Infraestrutura
 
             DateTime data;
 
+            // Valida a data do aviso.
             if (!DateTime.TryParseExact(
                 campos[2],
                 "yyyy-MM-ddTHH:mm",
@@ -157,6 +177,8 @@ namespace MensageiroIF.Infraestrutura
 
             int prioridade;
 
+            // A prioridade deve ser um número inteiro
+            // maior ou igual a um.
             if (!int.TryParse(campos[3], out prioridade) ||
                 prioridade < 1)
             {
@@ -164,13 +186,14 @@ namespace MensageiroIF.Infraestrutura
                     "Prioridade invalida.");
             }
 
+            // Os avisos do sistema devem possuir conteúdo textual.
             if (string.IsNullOrWhiteSpace(campos[4]))
             {
                 throw new ProtocoloInvalidoException(
                     "Conteudo do aviso vazio.");
             }
 
-            return new MensagemSistema
+            return new MensageiroIF.Dominio.MensagemSistema
             {
                 Remetente = campos[1],
                 Data = data,
@@ -179,6 +202,8 @@ namespace MensageiroIF.Infraestrutura
             };
         }
 
+        // Converte uma mensagem com anexo em uma linha do protocolo.
+        // O campo de texto é opcional para esse tipo de mensagem.
         public string MontarArquivo(MensagemArquivo mensagem)
         {
             return ARQUIVO + "|" +
@@ -188,20 +213,22 @@ namespace MensageiroIF.Infraestrutura
                     "yyyy-MM-ddTHH:mm",
                     CultureInfo.InvariantCulture) + "|" +
                 mensagem.NomeArquivo + "|" +
-                mensagem.Corpo;
+                (mensagem.Corpo ?? string.Empty);
         }
 
+        // Interpreta e valida uma mensagem com anexo.
         public MensagemArquivo AnalisarArquivo(string linha)
         {
             if (string.IsNullOrWhiteSpace(linha))
-            {
                 throw new ProtocoloInvalidoException(
                     "Mensagem de arquivo vazia.");
-            }
 
+            // Divide a linha em seis campos,
+            // preservando o conteúdo textual no último campo.
             string[] campos =
                 linha.Trim().Split(new[] { '|' }, 6);
 
+            // Valida a estrutura, o remetente e o destinatário.
             if (campos.Length != 6 ||
                 campos[0] != ARQUIVO ||
                 string.IsNullOrWhiteSpace(campos[1]) ||
@@ -213,6 +240,7 @@ namespace MensageiroIF.Infraestrutura
 
             DateTime data;
 
+            // Verifica se a data possui um formato válido.
             if (!DateTime.TryParseExact(
                 campos[3],
                 "yyyy-MM-ddTHH:mm",
@@ -224,19 +252,24 @@ namespace MensageiroIF.Infraestrutura
                     "Data invalida.");
             }
 
+            // O nome do arquivo é obrigatório.
             if (string.IsNullOrWhiteSpace(campos[4]))
             {
                 throw new ProtocoloInvalidoException(
                     "Nome do arquivo invalido.");
             }
 
-            if (string.IsNullOrWhiteSpace(campos[5]) ||
-                campos[5].Length > 250)
+            // Permite anexos sem texto, mas mantém o limite
+            // de 250 caracteres e a restrição de quebra de linha.
+            if (campos[5].Length > 250 ||
+                campos[5].Contains("\r") ||
+                campos[5].Contains("\n"))
             {
                 throw new ProtocoloInvalidoException(
                     "Conteudo da mensagem invalido.");
             }
 
+            // Cria o objeto com os dados recebidos pelo protocolo.
             return new MensagemArquivo
             {
                 Remetente = campos[1],

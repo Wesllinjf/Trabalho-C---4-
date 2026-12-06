@@ -48,13 +48,11 @@
   <ItemGroup>
     <Compile Include="ClassesInterface\IPublicavelAcessivel.cs" />
     <Compile Include="ClassesInterface\IRepositorioDeMensagens.cs" />
-    <Compile Include="ClassesInterface\RepositorioEmArquivo.cs" />
     <Compile Include="ClassesInterface\RepositorioEmMemoria.cs" />
     <Compile Include="ClassesInterface\ServicoDeHistorico.cs" />
     <Compile Include="Classes\Conversa.cs" />
     <Compile Include="Classes\Pedido.cs" />
     <Compile Include="Classes\Usuario.cs" />
-    <Compile Include="Comunicacao\CanalArquivo.cs" />
     <Compile Include="Comunicacao\ICanalDeComunicacao.cs" />
     <Compile Include="FormCadastro.cs">
       <SubType>Form</SubType>
@@ -62,19 +60,12 @@
     <Compile Include="FormCadastro.Designer.cs">
       <DependentUpon>FormCadastro.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormEnvio.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FormEnvio.Designer.cs">
-      <DependentUpon>FormEnvio.cs</DependentUpon>
-    </Compile>
     <Compile Include="FormPrincipal.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FormPrincipal.Designer.cs">
       <DependentUpon>FormPrincipal.cs</DependentUpon>
     </Compile>
-    <Compile Include="Menssagens\AnalisadorDeProtocolo.cs" />
     <Compile Include="Menssagens\Mensagem.cs" />
     <Compile Include="Menssagens\MensagemSistema.cs" />
     <Compile Include="Menssagens\MensagemTexto.cs" />
@@ -95,9 +86,6 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="FormCadastro.resx">
       <DependentUpon>FormCadastro.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FormEnvio.resx">
-      <DependentUpon>FormEnvio.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FormPrincipal.resx">
       <DependentUpon>FormPrincipal.cs</DependentUpon>

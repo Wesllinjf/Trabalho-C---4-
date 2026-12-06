@@ -36,7 +36,10 @@
             this.tabConversas = new System.Windows.Forms.TabControl();
             this.tabConversa = new System.Windows.Forms.TabPage();
             this.tabPage2 = new System.Windows.Forms.TabPage();
+            this.lstAvisos = new System.Windows.Forms.ListBox();
+            this.grpAvisos = new System.Windows.Forms.GroupBox();
             this.tabConversas.SuspendLayout();
+            this.grpAvisos.SuspendLayout();
             this.SuspendLayout();
             // 
             // flpContatos
@@ -46,7 +49,7 @@
             this.flpContatos.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flpContatos.Location = new System.Drawing.Point(15, 80);
             this.flpContatos.Name = "flpContatos";
-            this.flpContatos.Size = new System.Drawing.Size(415, 400);
+            this.flpContatos.Size = new System.Drawing.Size(415, 270);
             this.flpContatos.TabIndex = 0;
             this.flpContatos.WrapContents = false;
             // 
@@ -100,23 +103,45 @@
             this.tabPage2.Location = new System.Drawing.Point(4, 22);
             this.tabPage2.Name = "tabPage2";
             this.tabPage2.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPage2.Size = new System.Drawing.Size(192, 74);
+            this.tabPage2.Size = new System.Drawing.Size(657, 404);
             this.tabPage2.TabIndex = 1;
             this.tabPage2.Text = "tabPage2";
             this.tabPage2.UseVisualStyleBackColor = true;
+            // 
+            // lstAvisos
+            // 
+            this.lstAvisos.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lstAvisos.FormattingEnabled = true;
+            this.lstAvisos.Location = new System.Drawing.Point(3, 16);
+            this.lstAvisos.Name = "lstAvisos";
+            this.lstAvisos.Size = new System.Drawing.Size(326, 105);
+            this.lstAvisos.TabIndex = 0;
+            this.lstAvisos.SelectedIndexChanged += new System.EventHandler(this.listBox1_SelectedIndexChanged);
+            // 
+            // grpAvisos
+            // 
+            this.grpAvisos.Controls.Add(this.lstAvisos);
+            this.grpAvisos.Location = new System.Drawing.Point(18, 356);
+            this.grpAvisos.Name = "grpAvisos";
+            this.grpAvisos.Size = new System.Drawing.Size(332, 124);
+            this.grpAvisos.TabIndex = 3;
+            this.grpAvisos.TabStop = false;
+            this.grpAvisos.Text = "Avisos do sistema";
             // 
             // FormPrincipal
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.ClientSize = new System.Drawing.Size(1134, 511);
+            this.Controls.Add(this.grpAvisos);
             this.Controls.Add(this.tabConversas);
             this.Controls.Add(this.lblUsuario);
             this.Controls.Add(this.lblOnline);
             this.Controls.Add(this.flpContatos);
             this.MinimumSize = new System.Drawing.Size(1150, 550);
             this.Name = "FormPrincipal";
-            this.Size = new System.Drawing.Size(1150, 550);
             this.tabConversas.ResumeLayout(false);
+            this.grpAvisos.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -131,5 +156,7 @@
         private System.Windows.Forms.TabControl tabConversas;
         private System.Windows.Forms.TabPage tabConversa;
         private System.Windows.Forms.TabPage tabPage2;
+        private System.Windows.Forms.GroupBox grpAvisos;
+        private System.Windows.Forms.ListBox lstAvisos;
     }
 }

@@ -1,5 +1,4 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using MensageiroIF.Dominio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
