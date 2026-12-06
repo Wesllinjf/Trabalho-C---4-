@@ -1,4 +1,13 @@
-﻿
+﻿/*
+ * Integrantes:
+ * - Arthur Jesus
+ * - Maria Clara Villar
+ * - Mirella Cristina 
+ * - Vinicius
+ * - Weslley
+ * 
+ */
+
 using System;
 using System.IO;
 using System.Threading;
